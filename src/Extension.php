@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace IgniterLabs\GiftUp;
 
 use Igniter\Cart\Models\Order;
+use Igniter\Flame\Support\Facades\Igniter;
 use Igniter\System\Classes\BaseExtension;
 use IgniterLabs\GiftUp\CartConditions\RedeemGiftCard;
 use IgniterLabs\GiftUp\Classes\Manager;
@@ -22,6 +23,13 @@ class Extension extends BaseExtension
     public function register(): void
     {
         $this->app->singleton(Manager::class);
+
+        if ($this->app->runningInConsole()) {
+            // The gift card page, copied into the active theme by igniter:theme-publish.
+            Igniter::publishesThemeFiles([
+                __DIR__.'/../resources/theme/_pages' => '/_pages',
+            ]);
+        }
     }
 
     #[Override]

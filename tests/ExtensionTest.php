@@ -6,6 +6,7 @@ namespace IgniterLabs\GiftUp\Tests;
 
 use Closure;
 use Igniter\Cart\Models\Order;
+use Igniter\Flame\Support\Facades\Igniter;
 use IgniterLabs\GiftUp\CartConditions\RedeemGiftCard;
 use IgniterLabs\GiftUp\Classes\Manager;
 use IgniterLabs\GiftUp\Components\GiftUpCheckout;
@@ -93,4 +94,18 @@ it('registers cart conditions', function(): void {
         ->toHaveKey(RedeemGiftCard::class)
         ->and($conditions[RedeemGiftCard::class]['name'])
         ->toBe('giftup');
+});
+
+it('publishes the gift card page to the active theme', function(): void {
+    (new Extension(app()))->register();
+
+    $source = realpath(__DIR__.'/../resources/theme/_pages');
+    $published = collect(Igniter::publishableThemeFiles())->mapWithKeys(fn($to, $from): array => [realpath($from) => $to]);
+
+    expect($published->get($source))->toBe('/_pages');
+
+    $page = file_get_contents($source.'/gift-cards.blade.php');
+    expect($page)->toContain('permalink: /gift-cards')
+        ->toContain("'[giftUpCheckout]': []")
+        ->toContain("@themeComponent('giftUpCheckout')");
 });
