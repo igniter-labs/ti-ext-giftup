@@ -223,3 +223,24 @@ it('throws an exception if the order is already processed', function(): void {
     expect(fn() => (new Manager)->redeemGiftCard($order))
         ->toThrow(ApplicationException::class, lang('igniterlabs.giftup::default.alert_order_not_processed'));
 });
+
+it('says why a gift card cannot be applied', function(): void {
+    Settings::set('api_key', 'test-key');
+    (new Manager)->clearInternalCache();
+    Http::fake([
+        'https://api.giftup.app/*' => Http::response([
+            'backingType' => 'Currency',
+            'hasExpired' => true,
+            'notYetValid' => false,
+            'canBeRedeemed' => true,
+            'remainingValue' => 100,
+        ]),
+    ]);
+
+    $redeemGiftCard = new RedeemGiftCard(['label' => 'GiftUp']);
+    Cart::shouldReceive('getCondition')->andReturn($redeemGiftCard);
+    Cart::shouldReceive('loadCondition')->never();
+
+    expect(fn() => (new Manager)->applyGiftCardCode('EXPIREDCODE'))
+        ->toThrow(ApplicationException::class, lang('igniterlabs.giftup::default.alert_gift_card_expired'));
+});
