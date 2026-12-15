@@ -20,26 +20,28 @@ class Manager
 
     public function applyGiftCardCode(string $code)
     {
-        try {
-            if (!$condition = Cart::getCondition('giftup')) {
-                return null;
-            }
-
-            // Get gift card by code
-            $giftCardObj = $this->fetchGiftCard($code);
-
-            $this->validateGiftCard($giftCardObj);
-
-            $condition->setMetaData(['code' => $code]);
-
-            Cart::loadCondition($condition);
-
-            return $condition;
-        } catch (Exception $ex) {
-            Log::error($ex->getMessage());
+        if (!$condition = Cart::getCondition('giftup')) {
+            return null;
         }
 
-        return null;
+        try {
+            // Get gift card by code
+            $giftCardObj = $this->fetchGiftCard($code);
+        } catch (Exception $ex) {
+            // Not a gift card, or Gift Up could not be reached: let the code be tried as a coupon
+            Log::error($ex->getMessage());
+
+            return null;
+        }
+
+        // A gift card that cannot be used says why, rather than falling through to the coupon message
+        $this->validateGiftCard($giftCardObj);
+
+        $condition->setMetaData(['code' => $code]);
+
+        Cart::loadCondition($condition);
+
+        return $condition;
     }
 
     public function validateGiftCard($giftCard): void

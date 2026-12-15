@@ -5,6 +5,7 @@ return [
     'text_settings' => 'Gift Up! Settings',
     'text_giftup_reason' => 'Used with order %s',
     'text_component' => 'Gift Up! checkout component',
+    'text_page_title' => 'Gift Cards',
 
     'label_api_key' => 'Giftup API Key',
 
