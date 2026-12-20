@@ -23,7 +23,8 @@ class Extension extends BaseExtension
     public function register(): void
     {
         parent::register();
-        $this->app->singleton(Manager::class);
+        // Per request: it caches gift card lookups, whose balance changes as cards are used.
+        $this->app->scoped(Manager::class);
 
         if ($this->app->runningInConsole()) {
             // The gift card page, copied into the active theme by igniter:theme-publish.
