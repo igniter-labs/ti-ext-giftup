@@ -22,6 +22,7 @@ class Extension extends BaseExtension
     #[Override]
     public function register(): void
     {
+        parent::register();
         $this->app->singleton(Manager::class);
 
         if ($this->app->runningInConsole()) {
