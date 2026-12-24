@@ -11,6 +11,7 @@ use Igniter\PayRegister\Models\Payment;
 use IgniterLabs\GiftUp\CartConditions\RedeemGiftCard;
 use IgniterLabs\GiftUp\Classes\Manager;
 use IgniterLabs\GiftUp\Models\Settings;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -244,3 +245,29 @@ it('says why a gift card cannot be applied', function(): void {
     expect(fn() => (new Manager)->applyGiftCardCode('EXPIREDCODE'))
         ->toThrow(ApplicationException::class, lang('igniterlabs.giftup::default.alert_gift_card_expired'));
 });
+
+it('looks a gift card up once per request and again on the next', function(): void {
+    // Read from the database again in the second request, which needs the model events of this
+    // test's application: they are registered once per process.
+    Settings::flushEventListeners();
+    DB::table('extension_settings')->updateOrInsert(
+        ['item' => 'igniterlabs_giftup_settings'],
+        ['data' => json_encode(['api_key' => 'test-key'])],
+    );
+    Http::fakeSequence('https://api.giftup.app/*')
+        ->push(['code' => 'CARD', 'remainingValue' => 100])
+        ->push(['code' => 'CARD', 'remainingValue' => 40]);
+
+    $manager = resolve(Manager::class);
+    expect($manager->fetchGiftCard('CARD')->remainingValue)->toBe(100)
+        ->and(resolve(Manager::class)->fetchGiftCard('CARD')->remainingValue)->toBe(100);
+    Http::assertSentCount(1);
+
+    // The request ends: long-running workers such as Octane drop scoped instances.
+    app()->forgetScopedInstances();
+
+    expect(resolve(Manager::class))->not->toBe($manager)
+        ->and(resolve(Manager::class)->fetchGiftCard('CARD')->remainingValue)->toBe(40);
+    Http::assertSentCount(2);
+});
+

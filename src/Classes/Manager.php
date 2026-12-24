@@ -16,7 +16,8 @@ class Manager
 {
     public $endpoint = 'https://api.giftup.app/';
 
-    protected static $responseCache = [];
+    /** @var array<string, object> Gift card lookups made during this request, by code. */
+    protected array $responseCache = [];
 
     public function applyGiftCardCode(string $code)
     {
@@ -108,16 +109,12 @@ class Manager
 
     public function fetchGiftCard(string $code)
     {
-        if (array_key_exists($code, self::$responseCache)) {
-            return self::$responseCache[$code];
-        }
-
-        return self::$responseCache[$code] = (object)$this->sendRequest('GET', 'gift-cards/'.$code);
+        return $this->responseCache[$code] ??= (object)$this->sendRequest('GET', 'gift-cards/'.$code);
     }
 
     public function clearInternalCache(): void
     {
-        self::$responseCache = [];
+        $this->responseCache = [];
     }
 
     protected function sendRequest(string $method, string $uri, array $payload = [])
