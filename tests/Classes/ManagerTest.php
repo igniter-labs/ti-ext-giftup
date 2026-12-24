@@ -11,6 +11,7 @@ use Igniter\PayRegister\Models\Payment;
 use IgniterLabs\GiftUp\CartConditions\RedeemGiftCard;
 use IgniterLabs\GiftUp\Classes\Manager;
 use IgniterLabs\GiftUp\Models\Settings;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -246,7 +247,13 @@ it('says why a gift card cannot be applied', function(): void {
 });
 
 it('looks a gift card up once per request and again on the next', function(): void {
-    Settings::set('api_key', 'test-key');
+    // Read from the database again in the second request, which needs the model events of this
+    // test's application: they are registered once per process.
+    Settings::flushEventListeners();
+    DB::table('extension_settings')->updateOrInsert(
+        ['item' => 'igniterlabs_giftup_settings'],
+        ['data' => json_encode(['api_key' => 'test-key'])],
+    );
     Http::fakeSequence('https://api.giftup.app/*')
         ->push(['code' => 'CARD', 'remainingValue' => 100])
         ->push(['code' => 'CARD', 'remainingValue' => 40]);
